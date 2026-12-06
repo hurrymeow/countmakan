@@ -171,11 +171,11 @@ test('suggest fills the goals without saving, and the user can override before s
   await expect(page.locator('#t-kcal')).toHaveValue('1480');
   await expect(page.locator('#t-protein')).toHaveValue('58');
   expect(await page.evaluate(() => localStorage.getItem('countmakan.targets'))).toBeNull();
-
+  // Suggest-filled boxes are not pinned, so a new calorie goal refills them.
   await page.fill('#t-kcal', '1550');
   await page.getByRole('button', { name: 'Save goals' }).click();
   const saved = JSON.parse(await page.evaluate(() => localStorage.getItem('countmakan.targets')));
-  expect(saved).toMatchObject({ kcal: 1550, protein: 58, carbs: 202, fat: 49 });
+  expect(saved).toMatchObject({ kcal: 1550, protein: 58, carbs: 213, fat: 52 });
 });
 
 // Draws a w×h JPEG in the page, so a phone-sized photo needs no fixture file.
@@ -362,4 +362,21 @@ test('quick entry More detail opens the editor with the same food', async ({ pag
   await page.locator('#q-more').click();
   await expect(page.locator('#item-0-name')).toHaveValue('Mee pok');
   await expect(page.locator('#editor-total')).toHaveText('Total: 510 calories');
+});
+
+test('calories and protein fill carbs, fat, sugar and fibre, and typed boxes stay pinned', async ({ page }) => {
+  await open(page);
+  await page.locator('nav button[data-tab=settings]').click();
+  await page.fill('#t-kcal', '1800');
+  await page.fill('#t-protein', '120');
+  await expect(page.locator('#t-carbs')).toHaveValue('195');
+  await expect(page.locator('#t-fat')).toHaveValue('60');
+  await expect(page.locator('#t-sugar')).toHaveValue('45');
+  await expect(page.locator('#t-fibre')).toHaveValue('25');
+  await expect(page.locator('#save-targets')).toBeVisible();
+
+  await page.fill('#t-carbs', '150');
+  await page.fill('#t-kcal', '2000');
+  await expect(page.locator('#t-carbs')).toHaveValue('150');
+  await expect(page.locator('#t-fat')).toHaveValue('67');
 });

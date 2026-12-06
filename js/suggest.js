@@ -51,6 +51,27 @@ export function goalHint(weight, height) {
   return { goal: 'lose', text: `BMI ${b.toFixed(1)} is high. Losing some weight may help.` };
 }
 
+// Splits a known calorie and protein goal into carbs, fat, sugar and fibre.
+// Throws when protein and fat use more than the calories.
+export function splitFromKcalProtein(kcal, protein) {
+  const fat = Math.round((0.3 * kcal) / 9);
+  const rest = (kcal - 4 * protein - 9 * fat) / 4;
+  if (rest < 0) throw new Error('Protein and fat use more than your calories, so carbs were left alone.');
+  return {
+    carbs: Math.round(rest),
+    fat,
+    sugar: Math.round((0.1 * kcal) / 4),
+    fibre: Math.round((14 * kcal) / 1000),
+  };
+}
+
+// Profile maths never throws on a heavy protein goal, so carbs floor at 0 there.
+function split(kcal, protein) {
+  try { return splitFromKcalProtein(kcal, protein); } catch {
+    return { ...splitFromKcalProtein(kcal, 0), carbs: 0 };
+  }
+}
+
 export function suggestTargets(profile) {
   const p = validateProfile(profile);
   const resting = 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === 'male' ? 5 : -161);
@@ -58,10 +79,8 @@ export function suggestTargets(profile) {
   const kcal = Math.max(FLOOR[p.sex], round10(burn + GOAL_CHOICES[p.goal].delta));
   const perKg = p.age >= 65 ? 1.2 : 1.0;
   const protein = Math.round(perKg * p.weight);
-  const fat = Math.round((0.3 * kcal) / 9);
-  const carbs = Math.max(0, Math.round((kcal - 4 * protein - 9 * fat) / 4));
-  const sugar = Math.round((0.1 * kcal) / 4);
-  const fibre = Math.round((14 * kcal) / 1000);
+  const { carbs: rawCarbs, fat, sugar, fibre } = split(kcal, protein);
+  const carbs = rawCarbs;
   const sodium = 2000;
 
   const goalLine = {

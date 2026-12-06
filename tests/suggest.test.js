@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { suggestTargets, validateProfile, goalHint } from '../js/suggest.js';
+import { splitFromKcalProtein, suggestTargets, validateProfile, goalHint } from '../js/suggest.js';
 
 const woman = { sex: 'female', age: 62, height: 155, weight: 58, activity: 'walking', goal: 'keep' };
 const man = { sex: 'male', age: 65, height: 170, weight: 70, activity: 'walking', goal: 'keep' };
@@ -48,4 +48,9 @@ test('goalHint uses the Asian BMI cut-offs', () => {
   assert.equal(goalHint(55, 160).goal, 'keep'); // 21.5
   assert.equal(goalHint(65, 160).goal, 'keep'); // 25.4
   assert.equal(goalHint(75, 160).goal, 'lose'); // 29.3
+});
+
+test('splitFromKcalProtein splits the rest of the calories', () => {
+  assert.deepEqual(splitFromKcalProtein(1800, 120), { carbs: 195, fat: 60, sugar: 45, fibre: 25 });
+  assert.throws(() => splitFromKcalProtein(1200, 250));
 });
