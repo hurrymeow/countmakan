@@ -332,3 +332,34 @@ test('backup reminder stays hidden after a recent copy', async ({ page }) => {
   await expect(page.locator('#today-list .entry')).toHaveCount(1);
   await expect(page.locator('#backup-nudge')).toBeHidden();
 });
+
+test('quick manual entry logs a meal and a favourite with no AI call', async ({ page }) => {
+  const calls = await mockModels(page, {});
+  await open(page);
+  await page.locator('#type-meal').click();
+  await page.locator('#meal-text').fill('Kaya toast');
+  await page.getByRole('button', { name: 'Enter it myself' }).click();
+  await expect(page.locator('#q-name')).toHaveValue('Kaya toast');
+  await page.locator('#q-save').click();
+  await expect(page.locator('#q-error')).toHaveText('Please enter the calories.');
+  await page.locator('#q-kcal').fill('420');
+  await page.locator('#q-fav').check();
+  await page.locator('#q-save').click();
+  await expect(page.getByText('Meal saved ✓')).toBeVisible();
+  await expect(page.locator('#tab-today').getByText('Kaya toast').first()).toBeVisible();
+  await expect(page.locator('#tab-today').getByText('420').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Kaya toast/ }).first()).toBeVisible();
+  expect(calls).toEqual([]);
+});
+
+test('quick entry More detail opens the editor with the same food', async ({ page }) => {
+  await mockModels(page, {});
+  await open(page);
+  await page.locator('#type-meal').click();
+  await page.getByRole('button', { name: 'Enter it myself' }).click();
+  await page.locator('#q-name').fill('Mee pok');
+  await page.locator('#q-kcal').fill('510');
+  await page.locator('#q-more').click();
+  await expect(page.locator('#item-0-name')).toHaveValue('Mee pok');
+  await expect(page.locator('#editor-total')).toHaveText('Total: 510 calories');
+});

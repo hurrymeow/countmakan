@@ -1,7 +1,7 @@
 import { CHAIN, DEFAULT_TARGETS, THUMB_MAX_PX, KEEP_MAX_PX, MODEL_MAX_PX, MODEL_JPEG_QUALITY, PROVIDER_LABELS, OPTIONAL_PROVIDERS, WAIT_CHOICES, DEFAULT_WAIT_S } from './config.js';
 import { estimate, testKey, applyOrder, stepId } from './chain.js';
 import { totals } from './schema.js';
-import { loadFavs, saveFavs, favRefs, mergeFavs, favKcal } from './favs.js';
+import { loadFavs, saveFavs, favFromEntry, favRefs, mergeFavs, favKcal } from './favs.js';
 import { parseSetupFragment, buildSetupLink, loadKeys, saveKeys, maskKey, PROVIDERS } from './keys.js';
 import { buildExport, parseImport, localDay } from './io.js';
 import { prepareImage } from './image.js';
@@ -14,7 +14,8 @@ import { openTower } from './tower-view.js';
 import { ringSvg, macroSplit, dailyAverage, isOver, onTarget } from './charts.js';
 import { suggestTargets, goalHint, ACTIVITY, GOAL_CHOICES } from './suggest.js';
 import { $, el, fmt, uid, MACRO_KEYS, MACRO_NAMES, dot, hasKeys, state, setStatus, toast } from './ui.js';
-import { LOW_CONFIDENCE, draftSnap, openEditor, closeEditor, logAgain } from './editor.js';
+import { LOW_CONFIDENCE, draftSnap, openEditor, closeEditor, logAgain, saveDraft } from './editor.js';
+import { quickEntry } from './quick.js';
 import { entryRow, renderHistory } from './history.js';
 
 const GOALS = ['kcal', 'protein', 'carbs', 'fat', 'sugar', 'fibre', 'sodium'];
@@ -86,10 +87,10 @@ export function showTab(name) {
 
 // ---------- Today: which step is showing ----------
 // One step at a time: add, compose, loading, failure or editor.
-const SHEET_STEPS = { compose: 'Add a meal', failure: 'Something went wrong', editor: 'Check your meal' };
+const SHEET_STEPS = { compose: 'Add a meal', quick: 'Enter it yourself', failure: 'Something went wrong', editor: 'Check your meal' };
 export function showStep(step) {
   state.step = step;
-  for (const id of ['add', 'compose', 'loading', 'failure', 'editor']) $(`#${id}`).hidden = id !== step;
+  for (const id of ['add', 'compose', 'quick', 'loading', 'failure', 'editor']) $(`#${id}`).hidden = id !== step;
   showSheet(SHEET_STEPS[step]);
   $('#favs').hidden = step !== 'add' || !hasKeys() || !state.favs.length;
   // While waiting, the rest of the app can't be tapped or reached by keyboard.
@@ -126,6 +127,7 @@ function sheetDirty() {
   // Commit an edit that is still focused, so its change event runs first.
   document.activeElement?.blur?.();
   if (state.step === 'compose') return $('#meal-text').value.trim() !== '';
+  if (state.step === 'quick') return ['name', 'kcal', 'protein', 'carbs', 'fat'].some((f) => $(`#q-${f}`).value.trim() !== '');
   if (state.step === 'editor') return state.draft.isNew || draftSnap(state.draft) !== state.draftSnap;
   return false;
 }
@@ -395,6 +397,41 @@ async function processPhoto(file) {
   openCompose(true);
 }
 
+const readQuick = () => Object.fromEntries(['name', 'kcal', 'protein', 'carbs', 'fat'].map((f) => [f, $(`#q-${f}`).value]));
+
+// Typed text on the compose step carries over as the meal name.
+function openQuick() {
+  const typed = $('#meal-text').value.trim();
+  for (const f of ['name', 'kcal', 'protein', 'carbs', 'fat']) $(`#q-${f}`).value = '';
+  $('#q-name').value = typed;
+  $('#q-fav').checked = false;
+  $('#q-error').textContent = '';
+  showStep('quick');
+  $(typed ? '#q-kcal' : '#q-name').focus();
+}
+
+async function onQuickSave() {
+  let draft;
+  try {
+    draft = quickEntry(readQuick(), new Date(), uid());
+  } catch (e) {
+    $('#q-error').textContent = e.message;
+    return;
+  }
+  if ($('#q-fav').checked) {
+    try {
+      state.favs = saveFavs([favFromEntry(draft, uid()), ...state.favs]);
+      draft.favId = state.favs[0].id;
+      renderFavs();
+    } catch {
+      toast('The phone is full. Remove a favourite first.');
+      return;
+    }
+  }
+  state.draft = draft;
+  await saveDraft();
+}
+
 function openCompose(withPhoto) {
   if (!withPhoto) {
     state.photo = null;
@@ -403,6 +440,7 @@ function openCompose(withPhoto) {
   $('#compose-title').textContent = withPhoto ? 'Is this the right photo?' : 'What did you eat?';
   $('#preview-img').hidden = !withPhoto;
   $('#choose-another').hidden = !withPhoto;
+  $('#enter-myself').hidden = withPhoto;
   $('#meal-text-label').textContent = withPhoto ? 'Anything to add? (optional)' : 'Describe your food';
   $('#meal-text').placeholder = withPhoto ? 'For example: half a plate of rice' : 'For example: nasi goreng with a fried egg';
   $('#compose-error').textContent = '';
@@ -1015,6 +1053,10 @@ async function boot() {
   for (const id of ['#camera', '#upload', '#replace']) $(id).addEventListener('change', onPhoto);
   $('#type-meal').addEventListener('click', () => openCompose(false));
   $('#cancel-compose').addEventListener('click', resetAdd);
+  $('#enter-myself').addEventListener('click', openQuick);
+  $('#q-cancel').addEventListener('click', resetAdd);
+  $('#q-more').addEventListener('click', () => openEditor(quickEntry(readQuick(), new Date(), uid(), true)));
+  $('#q-save').addEventListener('click', onQuickSave);
   $('#estimate').addEventListener('click', onEstimate);
   $('#cancel-estimate').addEventListener('click', cancelEstimate);
   $('#retry').addEventListener('click', () => (state.retryPhoto ? processPhoto(state.retryPhoto) : runEstimate()));
