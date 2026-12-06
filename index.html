@@ -229,6 +229,7 @@
       <label for="meal-text" id="meal-text-label">Anything to add? (optional)</label>
       <textarea id="meal-text" rows="3" placeholder="For example: half a plate of rice"></textarea>
       <button type="button" class="btn primary" id="estimate">Count calories</button>
+      <button type="button" class="btn" id="enter-myself">Enter it myself</button>
       <div class="row">
         <label class="btn" id="choose-another">Change photo
           <input type="file" accept="image/*" id="replace" class="file-input">
@@ -236,6 +237,27 @@
         <button type="button" class="btn" id="cancel-compose">Cancel</button>
       </div>
       <p class="form-error" id="compose-error" role="alert"></p>
+    </div>
+
+    <!-- Quick manual entry: no AI -->
+    <div class="card" id="quick" hidden>
+      <h2>Enter it yourself</h2>
+      <label for="q-name">What did you eat?</label>
+      <input id="q-name" type="text" autocomplete="off" placeholder="For example: kaya toast">
+      <label for="q-kcal">Calories</label>
+      <input id="q-kcal" type="number" inputmode="numeric" min="0" step="1" placeholder="kcal">
+      <div class="item-macros">
+        <div><label for="q-protein">Protein g</label><input id="q-protein" type="number" inputmode="decimal" min="0" step="any"></div>
+        <div><label for="q-carbs">Carbs g</label><input id="q-carbs" type="number" inputmode="decimal" min="0" step="any"></div>
+        <div><label for="q-fat">Fat g</label><input id="q-fat" type="number" inputmode="decimal" min="0" step="any"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="q-fav"> Save as a favourite</label>
+      <button type="button" class="btn primary" id="q-save">Save meal</button>
+      <div class="row">
+        <button type="button" class="btn" id="q-more">More detail</button>
+        <button type="button" class="btn" id="q-cancel">Cancel</button>
+      </div>
+      <p class="form-error" id="q-error" role="alert"></p>
     </div>
 
     <!-- Step 3b: something went wrong -->

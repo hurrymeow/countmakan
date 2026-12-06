@@ -186,7 +186,7 @@ function questionCard(ask) {
     el('p', { class: 'muted' }, 'Not sure? Skip this and save.'));
 }
 
-async function saveDraft() {
+export async function saveDraft() {
   const d = state.draft;
   const sends = health.isOn() && (d.isNew || state.entries.find((x) => x.id === d.id)?.gh);
   // Ask for a fresh token now, while the Save tap still allows the popup.
