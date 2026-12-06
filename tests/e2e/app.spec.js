@@ -362,3 +362,20 @@ function readEntries() {
     };
   });
 }
+
+test('Photo button opens a menu with camera and gallery', async ({ page }) => {
+  await seedKeys(page);
+  await open(page);
+  const menu = page.locator('#photo-menu');
+  await expect(menu).toBeHidden();
+  await page.locator('#hero').click();
+  await expect(menu).toBeVisible();
+  await expect(page.locator('#hero')).toHaveAttribute('aria-expanded', 'true');
+  await expect(menu.getByText('Take photo')).toBeVisible();
+  await expect(menu.getByText('Choose from gallery')).toBeVisible();
+  await page.locator('#hero').click();
+  await expect(menu).toBeHidden();
+  await page.locator('#hero').click();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+});

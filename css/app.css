@@ -95,9 +95,15 @@ textarea { padding: var(--s-2) var(--s-3); resize: vertical; }
   min-height: var(--hero-h); margin: 0; font-size: 1.125rem;
   background: var(--accent); color: var(--accent-text); border-color: var(--accent);
 }
-/* Three equal tiles: icon above a short label. */
+/* Two tiles: icon above a short label. */
 .actions { display: flex; gap: var(--s-2); }
 .actions > .btn { flex: 1 1 0; flex-direction: column; gap: var(--s-1); margin: 0; min-height: var(--hero-h); padding: var(--s-2); font-size: .9375rem; white-space: nowrap; }
+.actions > .btn.hero { flex: 2 1 0; font-size: 1.0625rem; }
+.photo-menu { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-2); }
+.photo-menu[hidden] { display: none; }
+.photo-menu > .btn { flex-direction: row; justify-content: flex-start; gap: var(--s-3); margin: 0; min-height: var(--row-h); }
+.photo-menu .icon { display: grid; place-items: center; }
+.photo-menu svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .actions .icon { display: grid; place-items: center; }
 .actions svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .btn.danger { color: var(--red); }
