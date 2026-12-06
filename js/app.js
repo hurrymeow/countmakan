@@ -1078,7 +1078,12 @@ async function boot() {
 
   for (const b of document.querySelectorAll('nav button')) b.addEventListener('click', () => showTab(b.dataset.tab));
   for (const id of ['#camera', '#upload', '#replace']) $(id).addEventListener('change', onPhoto);
-  $('#type-meal').addEventListener('click', () => openCompose(false));
+  const setPhotoMenu = (open) => { $('#photo-menu').hidden = !open; $('#hero').setAttribute('aria-expanded', String(open)); };
+  $('#hero').addEventListener('click', () => setPhotoMenu($('#photo-menu').hidden));
+  for (const id of ['#camera', '#upload']) $(id).addEventListener('change', () => setPhotoMenu(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setPhotoMenu(false); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#add')) setPhotoMenu(false); });
+  $('#type-meal').addEventListener('click', () => { setPhotoMenu(false); openCompose(false); });
   $('#cancel-compose').addEventListener('click', resetAdd);
   $('#enter-myself').addEventListener('click', openQuick);
   $('#q-cancel').addEventListener('click', resetAdd);
