@@ -12,7 +12,7 @@ import { towerModel, celebrationFor, weekBeatFor } from './tower.js';
 import { animate, drawSkyline, startBeat, playOverlay } from './tower-art.js';
 import { openTower } from './tower-view.js';
 import { ringSvg, macroSplit, dailyAverage, isOver, onTarget } from './charts.js';
-import { suggestTargets, goalHint, ACTIVITY, GOAL_CHOICES } from './suggest.js';
+import { suggestTargets, splitFromKcalProtein, goalHint, ACTIVITY, GOAL_CHOICES } from './suggest.js';
 import { $, el, fmt, uid, MACRO_KEYS, MACRO_NAMES, dot, hasKeys, state, setStatus, toast } from './ui.js';
 import { LOW_CONFIDENCE, draftSnap, openEditor, closeEditor, logAgain, saveDraft } from './editor.js';
 import { quickEntry } from './quick.js';
@@ -838,6 +838,33 @@ function onSaveTargets() {
   toast('Goals saved ✓');
 }
 
+// Boxes the user typed into are pinned until reload. Calories and protein fill the rest.
+const AUTO = ['carbs', 'fat', 'sugar', 'fibre'];
+const pinned = new Set();
+function onTargetsInput(e) {
+  const m = e.target.id?.replace('t-', '');
+  if (AUTO.includes(m)) {
+    pinned.add(m);
+    e.target.classList.remove('suggested');
+  } else if (m === 'kcal' || m === 'protein') {
+    const kcal = Number($('#t-kcal').value);
+    const protein = Number($('#t-protein').value);
+    if (kcal > 0 && protein > 0) {
+      try {
+        const split = splitFromKcalProtein(kcal, protein);
+        for (const k of AUTO.filter((x) => !pinned.has(x))) {
+          $(`#t-${k}`).value = split[k];
+          $(`#t-${k}`).classList.add('suggested');
+        }
+        setStatus($('#auto-status'), '');
+      } catch (err) {
+        setStatus($('#auto-status'), err.message, true);
+      }
+    }
+  }
+  syncSaveTargets();
+}
+
 // Save only shows when a box differs from the saved goals.
 // Mirrors onSaveTargets: a blank or zero box is ignored, so it doesn't count as a change.
 function syncSaveTargets() {
@@ -1083,7 +1110,7 @@ async function boot() {
   $('#reset-order').addEventListener('click', () => { saveOrder([]); renderChain(); toast('Provider order reset.'); });
   $('#own-key').addEventListener('click', openOwnKeySetup);
   $('#save-targets').addEventListener('click', onSaveTargets);
-  $('#targets').addEventListener('input', syncSaveTargets);
+  $('#targets').addEventListener('input', onTargetsInput);
   $('#suggest-btn').addEventListener('click', onSuggest);
   $('#p-weight').addEventListener('input', updateGoalHint);
   $('#p-height').addEventListener('input', updateGoalHint);
